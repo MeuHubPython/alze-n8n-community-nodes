@@ -14,6 +14,7 @@ import {
 	handleCustomFields,
 	handlePipelineStages,
 	handleContactPhones,
+	parseJsonArray,
 	parseJsonObjectField,
 	toDateOnly,
 } from './GenericFunctions';
@@ -42,6 +43,16 @@ import {
 	productOperations,
 	productFields,
 } from './ProductDescription';
+
+import {
+	processRuleOperations,
+	processRuleFields,
+} from './ProcessRuleDescription';
+
+import {
+	processResultOperations,
+	processResultFields,
+} from './ProcessResultDescription';
 
 import {
 	pipelineOperations,
@@ -81,6 +92,12 @@ function deleteResult(responseData: IDataObject | string | undefined, id: string
 	}
 	return { success: true, id };
 }
+
+// The API filters by day, while n8n dateTime fields produce ISO strings.
+const LIST_DATE_FILTERS = ['created', 'updated', 'closed', 'due', 'completed'].flatMap((field) => [
+	`${field}_from`,
+	`${field}_to`,
+]);
 
 // Deal fields the API validates as `YYYY-MM-DD`
 const DEAL_DATE_FIELDS = ['expected_close_date', 'on_hold_until'];
@@ -162,6 +179,8 @@ export class Alze implements INodeType {
 					{ name: 'Meta', value: 'meta' },
 					{ name: 'Organization', value: 'organization' },
 					{ name: 'Pipeline', value: 'pipeline' },
+					{ name: 'Process Result', value: 'processResult' },
+					{ name: 'Process Rule', value: 'processRule' },
 					{ name: 'Product', value: 'product' },
 					{ name: 'Source', value: 'source' },
 					{ name: 'Stage', value: 'stage' },
@@ -207,6 +226,10 @@ export class Alze implements INodeType {
 			...tagFields,
 			...distributionRuleOperations,
 			...distributionRuleFields,
+			...processRuleOperations,
+			...processRuleFields,
+			...processResultOperations,
+			...processResultFields,
 			...webhookOperations,
 			...webhookFields,
 		],
@@ -426,6 +449,7 @@ export class Alze implements INodeType {
 						const qs: IDataObject = { ...additionalFields };
 						if (q) qs.q = q;
 						applyOrderParams(this, i, qs);
+						toDateOnly(qs, LIST_DATE_FILTERS);
 						responseData = await alzeApiRequestAllItems.call(this, 'GET', '/deals', {}, qs, i);
 					} else if (operation === 'listContacts') {
 						const dealId = this.getNodeParameter('dealId', i) as string;
@@ -454,6 +478,10 @@ export class Alze implements INodeType {
 						if (Number.isFinite(price) && price !== 0) body.price = price;
 						responseData = await alzeApiRequest.call(this, 'POST', `/deals/${dealId}/items`, body);
 						responseData = responseData.data;
+					} else if (operation === 'listStageHistory') {
+						const qs = { ...(this.getNodeParameter('additionalFields', i) as IDataObject) };
+						toDateOnly(qs, ['from', 'to']);
+						responseData = await alzeApiRequestAllItems.call(this, 'GET', '/deal-stage-history', {}, qs, i);
 					} else if (operation === 'listNotes') {
 						const dealId = this.getNodeParameter('dealId', i) as string;
 						const additionalFields = this.getNodeParameter('additionalFields', i, {}) as IDataObject;
@@ -530,6 +558,7 @@ export class Alze implements INodeType {
 						const qs: IDataObject = { ...additionalFields };
 						if (q) qs.q = q;
 						applyOrderParams(this, i, qs);
+						toDateOnly(qs, LIST_DATE_FILTERS);
 						responseData = await alzeApiRequestAllItems.call(this, 'GET', '/activities', {}, qs, i);
 					}
 				}
@@ -1104,6 +1133,62 @@ export class Alze implements INodeType {
 						if (q) qs.q = q;
 						applyOrderParams(this, i, qs);
 						responseData = await alzeApiRequestAllItems.call(this, 'GET', '/tags', {}, qs, i);
+					}
+				}
+
+				// ==========================================
+				//                PROCESS RULE
+				// ==========================================
+				else if (resource === 'processRule') {
+					if (operation === 'list') {
+						const qs: IDataObject = {
+							period_start: this.getNodeParameter('periodStart', i) as string,
+							status: this.getNodeParameter('ruleStatus', i) as string,
+						};
+						toDateOnly(qs, ['period_start']);
+						const response = await alzeApiRequest.call(this, 'GET', '/process-rules', {}, qs);
+						const { period, business_hours, non_working_days } = response.meta;
+						responseData = (response.data as IDataObject[]).map((rule) => ({
+							...rule,
+							period,
+							business_hours,
+							non_working_days,
+						}));
+					}
+				}
+
+				// ==========================================
+				//                PROCESS RESULT
+				// ==========================================
+				else if (resource === 'processResult') {
+					if (operation === 'saveBatch') {
+						const body: IDataObject = {
+							rule_version_id: this.getNodeParameter('ruleVersionId', i) as string,
+							period_start: this.getNodeParameter('periodStart', i) as string,
+							results: parseJsonArray(this.getNode(), this.getNodeParameter('results', i), 'Results (JSON)'),
+						};
+						const evaluatedAt = this.getNodeParameter('evaluatedAt', i) as string;
+						if (evaluatedAt) body.evaluated_at = evaluatedAt;
+						if (this.getNodeParameter('allowEmpty', i) as boolean) body.allow_empty = true;
+						toDateOnly(body, ['period_start']);
+						responseData = await alzeApiRequest.call(this, 'POST', '/process-results/batch', body);
+						responseData = responseData.data;
+					} else if (operation === 'summary') {
+						const qs: IDataObject = {
+							from: this.getNodeParameter('from', i) as string,
+							to: this.getNodeParameter('to', i) as string,
+							group_by: this.getNodeParameter('groupBy', i) as string,
+							by_owner: this.getNodeParameter('byOwner', i) as boolean,
+						};
+						const ruleId = this.getNodeParameter('ruleId', i) as string;
+						if (ruleId) qs.rule_id = ruleId;
+						toDateOnly(qs, ['from', 'to']);
+						const { data } = await alzeApiRequest.call(this, 'GET', '/process-results/summary', {}, qs);
+						// Official and calibration never add up: each row says which one it is.
+						responseData = [
+							...(data.official as IDataObject[]).map((row) => ({ mode: 'official', ...row })),
+							...(data.calibration as IDataObject[]).map((row) => ({ mode: 'calibration', ...row })),
+						];
 					}
 				}
 

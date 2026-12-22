@@ -193,6 +193,24 @@ export function parseJsonObjectField(node: INode, body: IDataObject, key: string
 }
 
 /**
+ * Read a JSON-array parameter (an expression may already give the array).
+ */
+export function parseJsonArray(node: INode, value: unknown, label: string): IDataObject[] {
+	let parsed = value;
+	if (typeof value === 'string') {
+		try {
+			parsed = JSON.parse(value);
+		} catch {
+			throw new NodeOperationError(node, `${label} is invalid. Please provide a valid JSON array.`);
+		}
+	}
+	if (!Array.isArray(parsed)) {
+		throw new NodeOperationError(node, `${label} must be a JSON array.`);
+	}
+	return parsed as IDataObject[];
+}
+
+/**
  * Helper to process custom fields input into Alze body format
  */
 export function handleCustomFields(node: INode, body: IDataObject, properties: IDataObject) {

@@ -79,6 +79,12 @@ export const dealOperations: INodeProperties[] = [
 				action: 'List deal notes',
 			},
 			{
+				name: 'List Stage History',
+				value: 'listStageHistory',
+				description: 'List when deals entered and left each stage',
+				action: 'List deal stage history',
+			},
+			{
 				name: 'Lose',
 				value: 'lose',
 				description: 'Mark a deal as lost',
@@ -319,7 +325,7 @@ export const dealFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['deal'],
-				operation: ['list', 'listContacts', 'listItems', 'listNotes'],
+				operation: ['list', 'listContacts', 'listItems', 'listNotes', 'listStageHistory'],
 			},
 		},
 	},
@@ -335,7 +341,7 @@ export const dealFields: INodeProperties[] = [
 		displayOptions: {
 			show: {
 				resource: ['deal'],
-				operation: ['list', 'listContacts', 'listItems', 'listNotes'],
+				operation: ['list', 'listContacts', 'listItems', 'listNotes', 'listStageHistory'],
 				returnAll: [false],
 			},
 		},
@@ -398,11 +404,39 @@ export const dealFields: INodeProperties[] = [
 		},
 		options: [
 			{
+				displayName: 'Closed From',
+				name: 'closed_from',
+				type: 'dateTime',
+				default: '',
+				description: 'Closed on or after this day',
+			},
+			{
+				displayName: 'Closed To',
+				name: 'closed_to',
+				type: 'dateTime',
+				default: '',
+				description: 'Closed on or before this day',
+			},
+			{
 				displayName: 'Contact (Person) ID',
 				name: 'person_id',
 				type: 'string',
 				default: '',
 				description: 'Filter by contact (person) ID',
+			},
+			{
+				displayName: 'Created From',
+				name: 'created_from',
+				type: 'dateTime',
+				default: '',
+				description: 'Created on or after this day',
+			},
+			{
+				displayName: 'Created To',
+				name: 'created_to',
+				type: 'dateTime',
+				default: '',
+				description: 'Created on or before this day',
 			},
 			{
 				displayName: 'External Sync Code',
@@ -462,6 +496,67 @@ export const dealFields: INodeProperties[] = [
 				],
 				default: 'warm',
 				description: 'Filter by qualitative temperature of the lead',
+			},
+			{
+				displayName: 'Updated From',
+				name: 'updated_from',
+				type: 'dateTime',
+				default: '',
+				description: 'Updated on or after this day',
+			},
+			{
+				displayName: 'Updated To',
+				name: 'updated_to',
+				type: 'dateTime',
+				default: '',
+				description: 'Updated on or before this day',
+			},
+		],
+	},
+
+	// ----------------------------------
+	//         deal: listStageHistory
+	// ----------------------------------
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['deal'],
+				operation: ['listStageHistory'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Deal ID',
+				name: 'deal_id',
+				type: 'string',
+				default: '',
+				description: 'Only this deal',
+			},
+			{
+				displayName: 'From',
+				name: 'from',
+				type: 'dateTime',
+				default: '',
+				description: 'Stage stays that reach this day or later',
+			},
+			{
+				displayName: 'Pipeline ID',
+				name: 'pipeline_id',
+				type: 'string',
+				default: '',
+				description: 'Every deal that passed through this pipeline, including the ones now in another',
+			},
+			{
+				displayName: 'To',
+				name: 'to',
+				type: 'dateTime',
+				default: '',
+				description: 'Stage stays that began on or before this day',
 			},
 		],
 	},
