@@ -214,6 +214,27 @@ export const activityFields: INodeProperties[] = [
 		},
 		options: [
 			{
+				displayName: 'Activity Type ID',
+				name: 'activity_type_id',
+				type: 'string',
+				default: '',
+				description: 'Filter by activity type',
+			},
+			{
+				displayName: 'Completed From',
+				name: 'completed_from',
+				type: 'dateTime',
+				default: '',
+				description: 'Completed on or after this day',
+			},
+			{
+				displayName: 'Completed To',
+				name: 'completed_to',
+				type: 'dateTime',
+				default: '',
+				description: 'Completed on or before this day',
+			},
+			{
 				displayName: 'Contact (Person) ID',
 				name: 'person_id',
 				type: 'string',
@@ -221,11 +242,39 @@ export const activityFields: INodeProperties[] = [
 				description: 'Filter activities by person ID',
 			},
 			{
+				displayName: 'Created From',
+				name: 'created_from',
+				type: 'dateTime',
+				default: '',
+				description: 'Created on or after this day',
+			},
+			{
+				displayName: 'Created To',
+				name: 'created_to',
+				type: 'dateTime',
+				default: '',
+				description: 'Created on or before this day',
+			},
+			{
 				displayName: 'Deal ID',
 				name: 'deal_id',
 				type: 'string',
 				default: '',
 				description: 'Filter by associated deal ID',
+			},
+			{
+				displayName: 'Due From',
+				name: 'due_from',
+				type: 'dateTime',
+				default: '',
+				description: 'Due on or after this day',
+			},
+			{
+				displayName: 'Due To',
+				name: 'due_to',
+				type: 'dateTime',
+				default: '',
+				description: 'Due on or before this day',
 			},
 			{
 				displayName: 'External Sync Code',
@@ -240,6 +289,13 @@ export const activityFields: INodeProperties[] = [
 				type: 'string',
 				default: '',
 				description: 'Filter by associated organization ID',
+			},
+			{
+				displayName: 'Pipeline ID',
+				name: 'pipeline_id',
+				type: 'string',
+				default: '',
+				description: 'Filter by the pipeline the deal is in today',
 			},
 			{
 				displayName: 'Status',
